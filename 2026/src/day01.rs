@@ -1,20 +1,16 @@
 use std::collections::{HashMap, HashSet};
 
-fn part_01(numbers: &Vec<i32>) -> i32 {
-    find_most_common_ids(numbers)
-        .into_iter()
-        .fold(1, |acc, number| acc * number)
+pub fn part_01(numbers: &Vec<i32>) -> i32 {
+    find_most_common_ids(numbers).into_iter().product()
 }
 
-fn part_02(numbers: &Vec<i32>) -> i32 {
-    find_least_common_ids(numbers)
-        .into_iter()
-        .fold(1, |acc, number| acc * number)
+pub fn part_02(numbers: &Vec<i32>) -> i32 {
+    find_least_common_ids(numbers).into_iter().product()
 }
 
 fn find_most_common_ids(numbers: &Vec<i32>) -> HashSet<i32> {
     let mut values = count_numbers(numbers);
-    values.sort_by(|a, b| b.1.cmp(&a.1));
+    values.sort_by_key(|a| std::cmp::Reverse(a.1));
     let values = values.into_iter().take(3).map(|v| *v.0).collect::<Vec<_>>();
     HashSet::from_iter(values)
 }
@@ -22,10 +18,10 @@ fn find_most_common_ids(numbers: &Vec<i32>) -> HashSet<i32> {
 fn count_numbers(numbers: &Vec<i32>) -> Vec<(&i32, i32)> {
     let mut collector = HashMap::new();
     for number in numbers {
-        if collector.contains_key(&number) {
-            collector.entry(number).and_modify(|c| *c += 1);
+        if let std::collections::hash_map::Entry::Vacant(e) = collector.entry(number) {
+            e.insert(1);
         } else {
-            collector.insert(number, 1);
+            collector.entry(number).and_modify(|c| *c += 1);
         }
         collector.entry(number).or_insert(0);
     }
@@ -34,7 +30,7 @@ fn count_numbers(numbers: &Vec<i32>) -> Vec<(&i32, i32)> {
 
 fn find_least_common_ids(numbers: &Vec<i32>) -> HashSet<i32> {
     let mut values = count_numbers(numbers);
-    values.sort_by(|a, b| a.1.cmp(&b.1));
+    values.sort_by_key(|a| a.1);
     let values = values.into_iter().take(3).map(|v| *v.0).collect::<Vec<_>>();
     HashSet::from_iter(values)
 }
