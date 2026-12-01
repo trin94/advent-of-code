@@ -313,3 +313,8 @@ tags
 # End of https://www.toptal.com/developers/gitignore/api/rust,goland+all,rust-analyzer,intellij+all,pycharm+all,vim,emacs,visualstudiocode
 
 *.txt
+### direnv ###
+.direnv/
+
+### Nix toolchain link for RustRover ###
+/.toolchain
