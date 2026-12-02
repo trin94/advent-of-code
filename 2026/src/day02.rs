@@ -39,7 +39,7 @@ pub fn part_02(program: String) -> i32 {
     let mut waypoint = 'r';
     let mut program_counter = count_waypoints(program);
     let mut target_program = String::new();
-    while program_counter.len() != 0 {
+    while !program_counter.is_empty() {
         let count = program_counter.remove(&waypoint).unwrap();
         let program_part = format!("{}", waypoint).repeat(count as usize);
         target_program.push_str(&program_part);
@@ -63,7 +63,7 @@ fn count_waypoints(program: String) -> HashMap<char, i32> {
 fn get_next_farthest(current: char, program_counter: &HashMap<char, i32>) -> char {
     let waypoints = "roygbvroygbv".chars().collect::<Vec<_>>();
     let mut max_distance = -1;
-    for (x, _) in program_counter.iter() {
+    for x in program_counter.keys() {
         let mut first = 0;
         let mut distance = 0;
         while waypoints.get(first).unwrap() != &current {
