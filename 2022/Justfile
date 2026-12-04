@@ -1,0 +1,14 @@
+_default:
+    @just --list
+
+# Format code
+fmt:
+    cargo fmt
+
+# Test code, pass a name to filter: just test day01
+test *ARGS:
+    cargo test {{ ARGS }}
+
+# Lint code without changing it
+lint:
+    cargo clippy --all-targets
