@@ -1,20 +1,19 @@
 use std::cmp::max;
 use std::collections::{BTreeSet, HashMap, HashSet};
 
-#[derive(Debug)]
 pub struct Valve {
     flow_rate: usize,
     tunnels: HashSet<String>,
 }
 
-fn solve_part1(layout: &[String]) -> i32 {
+pub fn solve_part1(layout: &[String]) -> i32 {
     let valves = parse_valves(layout);
 
     let mut cache: HashMap<String, i32> = HashMap::new();
 
     fn explore(
         time_remaining: i32,
-        current_valve: &String,
+        current_valve: &str,
         opened_valves: &BTreeSet<String>,
         cache: &mut HashMap<String, i32>,
         valves: &HashMap<String, Valve>,
@@ -23,24 +22,24 @@ fn solve_part1(layout: &[String]) -> i32 {
             return 0;
         }
         let key = format!("{current_valve}-{time_remaining}-{:?}", opened_valves);
-        if let Some(valves) = cache.get(&key) {
-            return *valves;
+        if let Some(cached) = cache.get(&key) {
+            return *cached;
         }
 
         let current = valves.get(current_valve).unwrap();
-        let tunnels = &current.tunnels.clone();
+        let tunnels = &current.tunnels;
         let mut max_flow = 0;
 
         if current.flow_rate != 0 && !opened_valves.contains(current_valve) {
             let mut new_opened_valves = opened_valves.clone();
-            new_opened_valves.insert(current_valve.clone());
+            new_opened_valves.insert(current_valve.to_string());
 
             let pressure = current.flow_rate as i32 * (time_remaining - 1);
             if pressure != 0 {
                 let new_flow = pressure
                     + explore(
                         time_remaining - 1,
-                        &current_valve,
+                        current_valve,
                         &new_opened_valves,
                         cache,
                         valves,
@@ -52,7 +51,7 @@ fn solve_part1(layout: &[String]) -> i32 {
         for neighbor in tunnels {
             max_flow = max(
                 max_flow,
-                explore(time_remaining - 1, neighbor, &opened_valves, cache, valves),
+                explore(time_remaining - 1, neighbor, opened_valves, cache, valves),
             )
         }
 
@@ -96,7 +95,7 @@ mod tests {
     use crate::files;
 
     fn sample() -> Vec<String> {
-        vec![
+        [
             "Valve AA has flow rate=0; tunnels lead to valves DD, II, BB",
             "Valve BB has flow rate=13; tunnels lead to valves CC, AA",
             "Valve CC has flow rate=2; tunnels lead to valves DD, BB",

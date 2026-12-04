@@ -1,4 +1,4 @@
-mod day16;
+pub mod day16;
 
 #[cfg(test)]
-mod files;
+pub mod files;
