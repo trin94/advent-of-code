@@ -2,12 +2,12 @@ use std::collections::HashSet;
 
 #[derive(Debug, PartialEq)]
 pub enum Operation {
-    Append(i32),        // [A]
-    Multiply(i32),      // [*A]
-    Divide(i32),        // [/A]
-    Replaces(i32, i32), // [A->B]
-    Octal,              // [oct]
-    Backspace,          // [bksp]
+    Append(i32),       // [A]
+    Multiply(i32),     // [*A]
+    Divide(i32),       // [/A]
+    Replace(i32, i32), // [A->B]
+    Octal,             // [oct]
+    Backspace,         // [bksp]
 }
 
 impl Operation {
@@ -16,7 +16,7 @@ impl Operation {
             Operation::Append(factor) => apply_append(number, *factor),
             Operation::Multiply(factor) => apply_multiply(number, *factor),
             Operation::Divide(factor) => apply_divide(number, *factor),
-            Operation::Replaces(find, replace) => apply_replace(number, *find, *replace),
+            Operation::Replace(find, replace) => apply_replace(number, *find, *replace),
             Operation::Octal => apply_octal(number),
             Operation::Backspace => apply_backspace(number),
         }
@@ -27,8 +27,11 @@ pub fn apply_append(displayed: i32, operation_value: i32) -> i32 {
     if displayed == 0 {
         return operation_value;
     }
-    let as_str = format!("{displayed}{operation_value}");
-    as_str.parse::<i32>().unwrap()
+    let mut shift = 10;
+    while shift <= operation_value {
+        shift *= 10;
+    }
+    displayed * shift + operation_value
 }
 
 pub fn apply_multiply(displayed: i32, operation_value: i32) -> i32 {
@@ -116,7 +119,7 @@ pub fn parse_operation(s: &str) -> Operation {
         Operation::Divide(s.parse().unwrap())
     } else if s.contains("->") {
         let (find, replace) = s.split_once("->").unwrap();
-        Operation::Replaces(find.parse().unwrap(), replace.parse().unwrap())
+        Operation::Replace(find.parse().unwrap(), replace.parse().unwrap())
     } else {
         Operation::Append(s.parse::<i32>().unwrap())
     }
@@ -128,36 +131,38 @@ pub fn part_02(microwave: &str) -> i32 {
         .map(parse_operation)
         .collect::<Vec<_>>();
 
-    let mut possible_numbers: HashSet<i32> = HashSet::new();
+    let mut possible_numbers: [bool; 10_000] = [false; 10_000];
 
     for operation in &microwave {
         apply_operation(0, operation, &mut possible_numbers, &microwave);
     }
 
-    possible_numbers.iter().sum()
+    possible_numbers
+        .iter()
+        .enumerate()
+        .filter(|(_i, s)| **s)
+        .map(|(i, _)| i as i32)
+        .sum()
 }
 
 fn apply_operation(
     number: i32,
     operation: &Operation,
-    possible_numbers: &mut HashSet<i32>,
+    possible_numbers: &mut [bool; 10_000],
     microwave: &[Operation],
-) -> bool {
+) {
     let new_number = operation.apply_to(number);
     if new_number > 9999 {
-        return false;
+        return;
     }
-    if possible_numbers.contains(&new_number) {
-        return false;
+    if possible_numbers[new_number as usize] {
+        return;
     }
-    possible_numbers.insert(new_number);
+    possible_numbers[new_number as usize] = true;
 
-    let mut found_new_number = false;
     for operation in microwave {
-        found_new_number |= apply_operation(new_number, operation, possible_numbers, microwave);
+        apply_operation(new_number, operation, possible_numbers, microwave);
     }
-
-    found_new_number
 }
 
 #[cfg(test)]
@@ -206,7 +211,7 @@ mod tests {
         assert_eq!(parse_operation("[9]"), Operation::Append(9));
         assert_eq!(parse_operation("[*9]"), Operation::Multiply(9));
         assert_eq!(parse_operation("[/2]"), Operation::Divide(2));
-        assert_eq!(parse_operation("[1->9]"), Operation::Replaces(1, 9));
+        assert_eq!(parse_operation("[1->9]"), Operation::Replace(1, 9));
         assert_eq!(parse_operation("[oct]"), Operation::Octal);
         assert_eq!(parse_operation("[bksp]"), Operation::Backspace);
     }
@@ -214,9 +219,8 @@ mod tests {
     #[test]
     fn solve_example_part1() {
         let microwave = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-        let microwave = String::from(microwave);
 
-        assert_eq!(part_01(&microwave), 4268)
+        assert_eq!(part_01(microwave), 4268)
     }
 
     #[test]
@@ -230,9 +234,8 @@ mod tests {
     #[test]
     fn solve_example_part2() {
         let microwave = "[9] [*9] [/2] [1->9] [oct] [bksp]";
-        let microwave = String::from(microwave);
 
-        assert_eq!(part_02(&microwave), 35332647)
+        assert_eq!(part_02(microwave), 35332647)
     }
 
     #[test]
