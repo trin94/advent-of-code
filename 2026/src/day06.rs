@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Display;
 use std::hash::Hash;
 use std::ops::{Add, Sub};
+use std::str::FromStr;
 
 #[derive(Eq, Hash, PartialEq, Ord, PartialOrd, Debug, Clone, Copy)]
 pub struct Coordinate {
@@ -10,13 +11,6 @@ pub struct Coordinate {
 }
 
 impl Coordinate {
-    pub fn from(coordinate: &str) -> Coordinate {
-        let split = coordinate.split_once(',').unwrap();
-        let x = split.0.parse::<i32>().unwrap();
-        let y = split.1.parse::<i32>().unwrap();
-        Self { col: x, row: y }
-    }
-
     pub fn rotate(self) -> Coordinate {
         Coordinate {
             row: -self.col,
@@ -29,6 +23,17 @@ impl Coordinate {
             row: self.col,
             col: self.row,
         }
+    }
+}
+
+impl FromStr for Coordinate {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        let split = s.split_once(',').unwrap();
+        let x = split.0.parse::<i32>().unwrap();
+        let y = split.1.parse::<i32>().unwrap();
+        Ok(Self { row: y, col: x })
     }
 }
 
@@ -47,7 +52,7 @@ impl Sub for Coordinate {
     type Output = Coordinate;
 
     fn sub(self, other: Self) -> Self {
-        Coordinate {
+        Self {
             row: self.row - other.row,
             col: self.col - other.col,
         }
@@ -113,49 +118,35 @@ pub fn part_01(manual: &[String]) -> String {
 }
 
 fn build_grid<'a>(connections: &HashMap<&'a str, HashSet<&'a str>>) -> (Grid<&'a str>, i32) {
+    let (light, mut light_neighbors) = connections.iter().find(|e| e.1.len() == 2).unwrap();
+
     let mut grid: Grid<&str> = Grid::new();
-
     let mut col = 0;
-
-    let (mut light, mut light_neighbors) = connections.iter().find(|e| e.1.len() == 2).unwrap();
-    let mut placed: HashSet<&str> = HashSet::new();
-
-    let coordinate = Coordinate { row: 0, col };
-    grid.store(light, coordinate);
-    placed.insert(light);
-
-    let mut corner_neighbors = light_neighbors.clone();
+    grid.store(light, Coordinate { row: 0, col });
 
     loop {
-        // find adjacent light
-        for adjacent in light_neighbors.iter() {
-            if placed.contains(adjacent) {
-                continue;
-            }
-            let neighbors_of_adjacent = connections.get(adjacent).unwrap();
-            if neighbors_of_adjacent.len() > 3 {
-                continue;
-            }
+        let light = light_neighbors
+            .iter()
+            .find(|nb| {
+                if grid.contains(nb) {
+                    return false;
+                }
+                let neighbors_of_adjacent = connections.get(**nb).unwrap();
+                if neighbors_of_adjacent.len() > 3 {
+                    return false;
+                }
+                return true;
+            })
+            .unwrap();
 
-            light = adjacent;
-            light_neighbors = neighbors_of_adjacent;
-        }
+        light_neighbors = connections.get(light).unwrap();
 
         // place it
         col += 1;
         let coordinate = Coordinate { row: 0, col };
         grid.store(light, coordinate);
-        placed.insert(light);
-        corner_neighbors.remove(light);
 
         if light_neighbors.len() == 2 {
-            if corner_neighbors.len() != 1 {
-                panic!(
-                    "Corner neighbors length mismatch: {:?}",
-                    corner_neighbors.len()
-                );
-            }
-
             break;
         }
     }
@@ -164,14 +155,12 @@ fn build_grid<'a>(connections: &HashMap<&'a str, HashSet<&'a str>>) -> (Grid<&'a
 
     for row in 0..size {
         for col in 0..=size {
-            let e = grid.element_at(Coordinate { row, col });
-            let e = e.unwrap();
+            let e = grid.element_at(Coordinate { row, col }).unwrap();
             let mut light_connections = connections.get(e).unwrap().clone();
-            light_connections.retain(|c| !placed.contains(c));
+            light_connections.retain(|c| !grid.contains(c));
 
             let next = light_connections.into_iter().next().unwrap();
             grid.store(next, Coordinate { row: row + 1, col });
-            placed.insert(next);
         }
     }
     (grid, size)
@@ -193,9 +182,9 @@ pub fn part_02(manual: &[String], c1: &str, c2: &str, c3: &str, target: &str) ->
     let connections = parse(manual);
     let (grid, _) = build_grid(&connections);
 
-    let c1 = Coordinate::from(c1);
-    let c2 = Coordinate::from(c2);
-    let c3 = Coordinate::from(c3);
+    let c1 = Coordinate::from_str(c1).unwrap();
+    let c2 = Coordinate::from_str(c2).unwrap();
+    let c3 = Coordinate::from_str(c3).unwrap();
 
     let offset_c2_c1 = c2 - c1;
     let offset_c3_c1 = c3 - c1;
@@ -224,13 +213,13 @@ pub fn part_02(manual: &[String], c1: &str, c2: &str, c3: &str, target: &str) ->
             let orient_p2_p1 = orient(offset_p2_p1, flip, turns);
             let orient_p3_p1 = orient(offset_p3_p1, flip, turns);
             if orient_p2_p1 == offset_c2_c1 && orient_p3_p1 == offset_c3_c1 {
-                let result = orient(p_target.sub(p1), flip, turns) + c1;
+                let result = orient(p_target - p1, flip, turns) + c1;
                 return format!("{},{}", result.col, result.row);
             }
         }
     }
 
-    panic!()
+    unreachable!("no orientation matches lights 1, 2, 3")
 }
 
 #[cfg(test)]
