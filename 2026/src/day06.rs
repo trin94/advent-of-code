@@ -135,7 +135,7 @@ fn build_grid<'a>(connections: &HashMap<&'a str, HashSet<&'a str>>) -> (Grid<&'a
                 if neighbors_of_adjacent.len() > 3 {
                     return false;
                 }
-                return true;
+                true
             })
             .unwrap();
 
