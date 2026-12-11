@@ -55,3 +55,34 @@ impl Sub for Coordinate {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn coordinate_rotate() {
+        let c1 = Coordinate { row: 15, col: 15 };
+        assert_eq!(c1.rotate(), Coordinate { row: -15, col: 15 });
+        assert_eq!(c1.rotate().rotate(), Coordinate { row: -15, col: -15 });
+        assert_eq!(
+            c1.rotate().rotate().rotate(),
+            Coordinate { row: 15, col: -15 }
+        );
+        assert_eq!(
+            c1.rotate().rotate().rotate().rotate(),
+            Coordinate { row: 15, col: 15 }
+        );
+        assert_eq!(
+            c1.rotate().rotate().rotate().rotate().rotate(),
+            Coordinate { row: -15, col: 15 }
+        );
+    }
+
+    #[test]
+    fn coordinate_flip() {
+        let c1 = Coordinate { row: 10, col: 20 };
+        assert_eq!(c1.flip(), Coordinate { row: 20, col: 10 });
+        assert_eq!(c1.flip().flip(), Coordinate { row: 10, col: 20 });
+    }
+}

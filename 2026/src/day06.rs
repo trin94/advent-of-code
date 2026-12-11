@@ -1,71 +1,24 @@
 use crate::coordinate::Coordinate;
+use crate::grid::SparseGrid;
 use std::collections::{HashMap, HashSet};
-use std::fmt::Display;
-use std::hash::Hash;
 use std::str::FromStr;
-
-#[derive(Debug)]
-pub struct Grid<E> {
-    coordinate_to_element: HashMap<Coordinate, E>,
-    element_to_coordinate: HashMap<E, Coordinate>,
-}
-
-impl<E> Grid<E>
-where
-    E: Eq + Hash + Display + Copy,
-{
-    pub fn new() -> Self {
-        Self {
-            coordinate_to_element: HashMap::new(),
-            element_to_coordinate: HashMap::new(),
-        }
-    }
-
-    pub fn contains(&self, element: &E) -> bool {
-        self.element_to_coordinate.contains_key(element)
-    }
-
-    pub fn store(&mut self, element: E, at: Coordinate) {
-        if self.element_to_coordinate.contains_key(&element)
-            || self.coordinate_to_element.contains_key(&at)
-        {
-            panic!("Element {} is already stored at {:?}", element, at)
-        }
-        self.element_to_coordinate.insert(element, at);
-        self.coordinate_to_element.insert(at, element);
-    }
-
-    pub fn element_at(&self, coordinate: Coordinate) -> Option<&E> {
-        self.coordinate_to_element.get(&coordinate)
-    }
-}
-
-impl<E> Default for Grid<E>
-where
-    E: Eq + Hash + Display + Copy,
-{
-    fn default() -> Self {
-        Self::new()
-    }
-}
 
 pub fn part_01(manual: &[String]) -> String {
     let connections = parse(manual);
 
     let (grid, size) = build_grid(&connections);
 
-    String::from(
-        grid.coordinate_to_element[&Coordinate {
-            row: size / 2,
-            col: size / 2,
-        }],
-    )
+    let center = Coordinate {
+        row: size / 2,
+        col: size / 2,
+    };
+    String::from(*grid.element_at(center).unwrap())
 }
 
-fn build_grid<'a>(connections: &HashMap<&'a str, HashSet<&'a str>>) -> (Grid<&'a str>, i32) {
+fn build_grid<'a>(connections: &HashMap<&'a str, HashSet<&'a str>>) -> (SparseGrid<&'a str>, i32) {
     let (light, mut light_neighbors) = connections.iter().find(|e| e.1.len() == 2).unwrap();
 
-    let mut grid: Grid<&str> = Grid::new();
+    let mut grid: SparseGrid<&str> = SparseGrid::new();
     let mut col = 0;
     grid.store(light, Coordinate { row: 0, col });
 
@@ -134,10 +87,10 @@ pub fn part_02(manual: &[String], c1: &str, c2: &str, c3: &str, target: &str) ->
     let offset_c2_c1 = c2 - c1;
     let offset_c3_c1 = c3 - c1;
 
-    let p1 = *grid.element_to_coordinate.get("1").unwrap();
-    let p2 = *grid.element_to_coordinate.get("2").unwrap();
-    let p3 = *grid.element_to_coordinate.get("3").unwrap();
-    let p_target = *grid.element_to_coordinate.get(target).unwrap();
+    let p1 = grid.coordinate_of(&"1").unwrap();
+    let p2 = grid.coordinate_of(&"2").unwrap();
+    let p3 = grid.coordinate_of(&"3").unwrap();
+    let p_target = grid.coordinate_of(&target).unwrap();
 
     let offset_p2_p1 = p2 - p1;
     let offset_p3_p1 = p3 - p1;
@@ -202,32 +155,6 @@ mod tests {
         let manual = files::parse_lines_from(file);
 
         assert_eq!(part_01(&manual), "1142")
-    }
-
-    #[test]
-    fn coordinate_rotate() {
-        let c1 = Coordinate { row: 15, col: 15 };
-        assert_eq!(c1.rotate(), Coordinate { row: -15, col: 15 });
-        assert_eq!(c1.rotate().rotate(), Coordinate { row: -15, col: -15 });
-        assert_eq!(
-            c1.rotate().rotate().rotate(),
-            Coordinate { row: 15, col: -15 }
-        );
-        assert_eq!(
-            c1.rotate().rotate().rotate().rotate(),
-            Coordinate { row: 15, col: 15 }
-        );
-        assert_eq!(
-            c1.rotate().rotate().rotate().rotate().rotate(),
-            Coordinate { row: -15, col: 15 }
-        );
-    }
-
-    #[test]
-    fn coordinate_flip() {
-        let c1 = Coordinate { row: 10, col: 20 };
-        assert_eq!(c1.flip(), Coordinate { row: 20, col: 10 });
-        assert_eq!(c1.flip().flip(), Coordinate { row: 10, col: 20 });
     }
 
     #[test]

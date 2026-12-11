@@ -8,6 +8,7 @@ pub mod day07;
 pub mod day08;
 
 pub mod coordinate;
+pub mod grid;
 
 #[cfg(test)]
 mod files;

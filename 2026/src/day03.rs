@@ -1,39 +1,6 @@
+use crate::coordinate::Coordinate;
+use crate::grid::Grid;
 use std::collections::{BTreeSet, HashSet};
-
-pub struct Grid {
-    grid: Vec<Vec<char>>,
-    rows: i32,
-    cols: i32,
-}
-
-#[derive(Eq, Hash, PartialEq, Ord, PartialOrd, Debug, Clone, Copy)]
-pub struct Coordinate {
-    row: i32,
-    col: i32,
-}
-
-impl Grid {
-    pub fn new(lines: Vec<Vec<char>>) -> Self {
-        let rows = lines.len() as i32;
-        let cols = lines[0].len() as i32;
-        Self {
-            grid: lines,
-            rows,
-            cols,
-        }
-    }
-
-    pub fn char_at(&self, row: i32, col: i32) -> char {
-        if row < 0 || col < 0 || col >= self.cols || row >= self.rows {
-            return ' ';
-        }
-        self.grid[row as usize][col as usize]
-    }
-
-    pub fn char_at_coordinate(&self, coordinate: Coordinate) -> char {
-        self.char_at(coordinate.row, coordinate.col)
-    }
-}
 
 pub fn part_01(lines: Vec<String>) -> i32 {
     let map: Vec<Vec<char>> = lines.iter().map(|line| line.chars().collect()).collect();
@@ -41,7 +8,7 @@ pub fn part_01(lines: Vec<String>) -> i32 {
     count_squares(&grid)
 }
 
-pub fn count_squares(grid: &Grid) -> i32 {
+pub fn count_squares(grid: &Grid<char>) -> i32 {
     let mut squares: HashSet<BTreeSet<Coordinate>> = HashSet::new();
 
     let trees = find_trees(grid);
@@ -65,7 +32,7 @@ pub fn count_squares(grid: &Grid) -> i32 {
             col: bottom_right_col,
         };
 
-        if grid.char_at_coordinate(bl) == '#' && grid.char_at_coordinate(br) == '#' {
+        if grid.at_coordinate(bl) == Some('#') && grid.at_coordinate(br) == Some('#') {
             let tr = Coordinate {
                 row: tree.row,
                 col: c,
@@ -77,7 +44,7 @@ pub fn count_squares(grid: &Grid) -> i32 {
 
     for tree in trees {
         for c in tree.col + 1..grid.cols {
-            if grid.char_at(tree.row, c) == '#' {
+            if grid.at(tree.row, c) == Some('#') {
                 evaluate_trees_to_right_bottom(&tree, c);
             }
         }
@@ -86,11 +53,11 @@ pub fn count_squares(grid: &Grid) -> i32 {
     squares.len() as i32
 }
 
-fn find_trees(grid: &Grid) -> Vec<Coordinate> {
+fn find_trees(grid: &Grid<char>) -> Vec<Coordinate> {
     let mut trees: Vec<Coordinate> = Vec::new();
     for row in 0..grid.rows {
         for col in 0..grid.cols {
-            if grid.char_at(row, col) == '#' {
+            if grid.at(row, col) == Some('#') {
                 trees.push(Coordinate { row, col });
             }
         }
@@ -104,7 +71,7 @@ pub fn part_02(lines: Vec<String>) -> i32 {
     count_rotated_squares(&grid)
 }
 
-pub fn count_rotated_squares(grid: &Grid) -> i32 {
+pub fn count_rotated_squares(grid: &Grid<char>) -> i32 {
     let mut squares: HashSet<BTreeSet<Coordinate>> = HashSet::new();
 
     let trees = find_trees(grid);
@@ -127,7 +94,7 @@ pub fn count_rotated_squares(grid: &Grid) -> i32 {
                 col: tree2.col + delta_row,
             };
 
-            if grid.char_at_coordinate(bl) == '#' && grid.char_at_coordinate(br) == '#' {
+            if grid.at_coordinate(bl) == Some('#') && grid.at_coordinate(br) == Some('#') {
                 let square = [*tree1, *tree2, bl, br].into_iter().collect();
                 squares.insert(square);
             }
@@ -141,7 +108,7 @@ mod tests {
     use super::*;
     use crate::files;
 
-    fn grid(lines: &[&str]) -> Grid {
+    fn grid(lines: &[&str]) -> Grid<char> {
         let map = lines.iter().map(|line| line.chars().collect()).collect();
         Grid::new(map)
     }
