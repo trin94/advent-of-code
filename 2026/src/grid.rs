@@ -1,8 +1,9 @@
 use crate::coordinate::Coordinate;
 use std::collections::HashMap;
-use std::fmt::Display;
+use std::fmt::{Debug, Display};
 use std::hash::Hash;
 
+#[derive(Clone)]
 pub struct Grid<T> {
     grid: Vec<Vec<T>>,
     pub(crate) rows: i32,
